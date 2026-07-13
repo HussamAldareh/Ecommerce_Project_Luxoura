@@ -1,0 +1,96 @@
+@model Ecommerce_Project.Models.Order
+
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<div class="container py-5">
+
+    <h2 class="text-light fw-bold mb-5 display-6">
+        Order Details
+    </h2>
+
+    <div class="card border-0 shadow-lg rounded-4 p-4" style="background: rgba(8, 44, 32, 0.4); border: 1px solid rgba(212,175,55,0.15) !important;">
+
+        <div class="mb-4 text-white">
+
+            <h4 class="fw-bold mb-3 text-white">
+                Order #@Model.Id
+            </h4>
+
+            <p class="mb-2">
+                <strong>Status:</strong>
+
+                <span class="badge bg-success px-3 py-2 ms-2">
+                    @Model.Status
+                </span>
+            </p>
+
+            <p class="mb-2">
+                <strong>Order Date:</strong>
+                @Model.OrderDate.ToString("MMMM dd, yyyy hh:mm tt")
+            </p>
+
+            <p class="mb-0">
+                <strong>Total Amount:</strong>
+
+                <span class="text-success fw-bold ms-2 fs-5">
+                    @Model.TotalAmount JD
+                </span>
+            </p>
+
+        </div>
+
+        <hr style="border-color: rgba(255,255,255,0.1);" />
+
+        <h4 class="mb-4 text-light fw-bold">
+            Products Ordered
+        </h4>
+
+        @foreach (var item in Model.OrderItems)
+        {
+            <div class="card mb-3 border-0 shadow-sm rounded-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05) !important;">
+
+                <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <div>
+
+                        <h5 class="fw-bold text-white mb-2">
+                            @item.Product.Name
+                        </h5>
+
+                        <p class="mb-1 text-muted small">
+                            Price per unit: @item.Price JD
+                        </p>
+
+                        <p class="mb-0 text-white small">
+                            Quantity:
+                            <span class="fw-bold">
+                                @item.Quantity
+                            </span>
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <h5 class="text-success fw-bold fs-5 mb-0">
+                            @(item.Price * item.Quantity) JD
+                        </h5>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <div class="mt-4">
+        <a asp-action="MyOrders" class="btn btn-outline-light rounded-pill px-4">
+            &larr; Back to My Orders
+        </a>
+    </div>
+
+</div>

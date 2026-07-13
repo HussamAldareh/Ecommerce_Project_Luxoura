@@ -1,0 +1,135 @@
+@model Ecommerce_Project.Models.Product
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["PageTitle"] = "Add Product";
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <h5>
+        <i class="bi bi-plus-circle-fill me-2" style="color:var(--gold)"></i>
+        Create Product
+    </h5>
+    <a asp-area="Admin" asp-action="Index" class="btn-lx-outline">
+        <i class="bi bi-arrow-left"></i> Back to Catalogue
+    </a>
+</div>
+
+<form asp-area="Admin" asp-action="Create" method="post" enctype="multipart/form-data">
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+            <div class="lx-card">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-info-circle"></i>
+                        General Information
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="mb-4">
+                        <label asp-for="Name" class="form-label fw-semibold">Product Name</label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g. Rolex Submariner" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Description" class="form-label fw-semibold">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="6" placeholder="Describe this product..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Price" class="form-label fw-semibold">Price (JOD)</label>
+                            <input asp-for="Price" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="StockQuantity" class="form-label fw-semibold">Stock Quantity</label>
+                            <input asp-for="StockQuantity" class="form-control" type="number" placeholder="e.g. 5" />
+                            <span asp-validation-for="StockQuantity" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="lx-card mb-4">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-tag"></i>
+                        Classification
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Category Selection</label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryId">
+                            <option value="">-- Choose Category --</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lx-card mb-4">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-images"></i>
+                        Product Images
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="upload-zone" onclick="document.getElementById('file-input').click()" id="upload-zone" style="border: 2px dashed rgba(255,255,255,0.1); padding: 25px; border-radius: 12px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.15); transition: 0.3s;">
+                        <i class="bi bi-cloud-arrow-up-fill" style="font-size: 32px; color: var(--gold);"></i>
+                        <p class="mb-1 mt-2 fw-semibold">Upload Product Images</p>
+                        <small class="text-muted text-center" style="font-size: 11px;">Supports multiple files selection</small>
+                        <input type="file" name="imageFiles" id="file-input" multiple class="d-none" onchange="previewImgs(event)" accept="image/*" />
+                    </div>
+
+                    <div id="img-preview" class="img-preview-grid d-flex flex-wrap gap-2 mt-3"></div>
+                </div>
+            </div>
+
+            <div class="lx-card">
+                <button type="submit" class="btn-lx-primary w-100 py-3 shadow">
+                    <i class="bi bi-check2-circle me-1"></i> Publish Product
+                </button>
+            </div>
+        </div>
+
+    </div>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        function previewImgs(evt) {
+            const grid = document.getElementById('img-preview');
+            grid.innerHTML = '';
+            const files = Array.from(evt.target.files);
+
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'img-prev-wrap';
+                    wrap.style.cssText = 'position:relative; width:65px; height:65px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.1);';
+                    wrap.innerHTML = `
+                        <img src="${e.target.result}" class="img-prev" style="width:100%; height:100%; object-fit:cover;"/>
+                        <div class="img-prev-del" onclick="this.parentElement.remove()" style="position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.6); color:red; border-radius:50%; width:16px; height:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:10px;">
+                            <i class="bi bi-x-lg"></i>
+                        </div>`;
+                    grid.appendChild(wrap);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+    </script>
+}

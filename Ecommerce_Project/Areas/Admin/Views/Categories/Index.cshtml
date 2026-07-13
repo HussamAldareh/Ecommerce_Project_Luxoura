@@ -1,0 +1,86 @@
+@model IEnumerable<Ecommerce_Project.Models.Category>
+@{
+    Layout = "_AdminLayout";
+    ViewData["PageTitle"] = "Categories";
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <h5>
+        <i class="bi bi-tags-fill me-2" style="color:var(--gold)"></i>
+        Product Categories
+    </h5>
+    <a asp-area="Admin" asp-action="Create" class="btn-lx-primary">
+        <i class="bi bi-plus-lg"></i>
+        Add Category
+    </a>
+</div>
+
+<div class="lx-card">
+    <div class="table-wrap">
+        <table class="lx-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Image</th>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th style="text-align: right; width: 120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/images/default-cat.png" : item.ImageUrl)"
+                                 style="width:50px; height:50px; border-radius:8px; object-fit:cover; border: 1px solid rgba(255, 255, 255, 0.05);" />
+                        </td>
+                        <td class="fw-semibold text-light">@item.Name</td>
+                        <td style="color: var(--muted); font-size: 13px;">@item.Description</td>
+                        <td style="text-align: right;">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a asp-area="Admin" asp-action="Edit" asp-route-id="@item.Id" class="btn-icon edit" title="Edit">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </a>
+                                <button onclick="confirmCategoryDelete(@item.Id, '@item.Name')" class="btn-icon del" title="Delete">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </div>
+
+                            <form id="delete-form-@item.Id" asp-area="Admin" asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:none;">
+                                @Html.AntiForgeryToken()
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">No categories registered in the vault.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmCategoryDelete(id, name) {
+            Swal.fire({
+                title: 'Delete ' + name + '?',
+                text: "All products in this category will become uncategorized!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d4af37',
+                cancelButtonColor: '#004225',
+                confirmButtonText: 'Yes, delete it!',
+                background: '#081c15',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('delete-form-' + id).submit();
+                }
+            });
+        }
+    </script>
+}

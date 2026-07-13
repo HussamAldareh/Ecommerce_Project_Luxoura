@@ -1,0 +1,242 @@
+@model IEnumerable<Ecommerce_Project.Models.Order>
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["PageTitle"] = "Orders";
+}
+
+<!-- STATS SUMMARY CARDS -->
+<div class="row g-4 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon icon-gold"><i class="bi bi-coin"></i></div>
+            <div>
+                <div class="stat-lbl">Total Value</div>
+                <div class="stat-num">$@Model.Sum(o => o.TotalAmount).ToString("N0")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon icon-green"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+                <div class="stat-lbl">Completed</div>
+                <div class="stat-num">@Model.Count(o => o.Status == "Completed")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon icon-blue"><i class="bi bi-arrow-repeat"></i></div>
+            <div>
+                <div class="stat-lbl">Processing</div>
+                <div class="stat-num">@Model.Count(o => o.Status == "Processing")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon icon-red"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+                <div class="stat-lbl">Cancelled</div>
+                <div class="stat-num">@Model.Count(o => o.Status == "Cancelled")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (ViewData["FilterTitle"].ToString() != "All Orders Entries")
+{
+    <div class="user-filter-banner mb-3" style="display: flex; align-items: center; gap: 10px; background: rgba(212, 175, 55, .08); border: 1px solid rgba(212, 175, 55, .25); border-radius: 10px; padding: 12px 18px; color: var(--gold);">
+        <i class="bi bi-person-circle"></i>
+        <span>Filtering: <strong>@ViewData["FilterTitle"]</strong></span>
+        <a asp-area="Admin" asp-action="Index" class="btn-lx-outline ms-auto py-1 px-3" style="font-size: 12px; text-decoration:none;">
+            Clear Filter
+        </a>
+    </div>
+}
+
+<div class="lx-card">
+    <div class="lx-card-header">
+        <div class="lx-card-title">
+            <i class="bi bi-journal-text"></i>
+            @ViewData["FilterTitle"]
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <select id="status-filter" class="form-select form-select-sm lx-input-mini"
+                    onchange="filterByStatus(this.value)"
+                    style="min-width:150px; height:34px; background:rgba(255,255,255,0.05); color:white; border:1px solid rgba(255,255,255,0.1);">
+                <option value="">All Statuses</option>
+                <option value="Processing">Processing</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="filter-bar mb-4">
+        <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text"
+                   id="order-search"
+                   placeholder="Search orders..."
+                   oninput="filterTable()" />
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="lx-table" id="orders-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Total Value</th>
+                    <th>Status</th>
+                    <th style="text-align: right; width: 240px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr data-status="@item.Status" data-search="@item.Id @item.User?.FullName @item.TotalAmount">
+                        <td style="font-weight:600; color:var(--gold);">
+                            #ORD-@item.Id
+                        </td>
+                        <td>
+                            <a asp-area="Admin" asp-action="Index" asp-route-userId="@item.UserId" class="fw-semibold text-decoration-none" style="color:var(--text-light)">
+                                @(item.User?.FullName ?? "Unknown User")
+                            </a>
+                        </td>
+                        <td style="color:var(--muted); font-size:13px">
+                            @item.OrderDate.ToString("MMM dd, yyyy")
+                        </td>
+                        <td style="color:#10b981; font-weight:700">
+                            $@item.TotalAmount.ToString("N2")
+                        </td>
+                        <td>
+                            <span id="status-badge-@item.Id"
+                                  class="lx-badge @(item.Status == "Completed" ? "b-success" : item.Status == "Cancelled" ? "b-danger" : "b-warning")">
+                                @item.Status
+                            </span>
+                        </td>
+                        <td style="text-align: right;">
+                            <div class="d-flex gap-2 justify-content-end align-items-center">
+                                <select class="form-select form-select-sm lx-input-mini"
+                                        style="min-width:140px; height:34px; font-size:12px; background:rgba(255,255,255,0.05); color:white; border:1px solid rgba(255,255,255,0.1);"
+                                        onchange="updateOrderStatus(@item.Id, this.value, this)"
+                                        aria-label="Update status for order #@item.Id">
+                                    <option value="" disabled selected>Update Status...</option>
+                                    <option value="Processing">Processing</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn-icon view" title="View order #@item.Id">
+                                    <i class="bi bi-eye-fill"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No order records registered.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 mt-3"
+         style="background:rgba(255,255,255,0.01); border-top:1px solid rgba(255,255,255,0.03); font-size:12px; color:var(--muted); border-radius: 0 0 14px 14px;">
+        <span id="row-count">@Model.Count() entries</span>
+    </div>
+</div>
+
+<div id="lx-toast-container" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;"></div>
+
+@section Scripts {
+    <script>
+        async function updateOrderStatus(orderId, newStatus, selectEl) {
+            if (!newStatus) return;
+
+            try {
+                const res = await fetch(`/Admin/Orders/UpdateStatus`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('[name=__RequestVerificationToken]')?.value ?? ''
+                    },
+                    body: JSON.stringify({ id: orderId, status: newStatus })
+                });
+
+                if (!res.ok) throw new Error('Server error');
+
+                const badge = document.getElementById('status-badge-' + orderId);
+                if (badge) {
+                    badge.className = 'lx-badge ' + badgeClass(newStatus);
+                    badge.textContent = newStatus;
+                    badge.closest('tr').dataset.status = newStatus;
+                }
+
+                showToast(`Order #${orderId} → ${newStatus}`, newStatus === 'Cancelled' ? 'danger' : newStatus === 'Processing' ? 'warning' : 'success');
+            } catch (err) {
+                showToast('Failed to update status', 'danger');
+                console.error(err);
+            } finally {
+                selectEl.value = '';
+            }
+        }
+
+        function badgeClass(status) {
+            if (status === 'Completed') return 'b-success';
+            if (status === 'Cancelled') return 'b-danger';
+            return 'b-warning';
+        }
+
+        function filterTable() {
+            applyFilters();
+        }
+
+        function filterByStatus(value) {
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('order-search').value.toLowerCase().trim();
+            const status = document.getElementById('status-filter').value;
+            const rows = document.querySelectorAll('#orders-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const matchSearch = !q || row.dataset.search?.toLowerCase().includes(q);
+                const matchStatus = !status || row.dataset.status === status;
+                const show = matchSearch && matchStatus;
+                row.classList.toggle('lx-hidden', !show);
+                if (show) visible++;
+            });
+
+            const total = rows.length;
+            document.getElementById('row-count').textContent =
+                q || status
+                    ? `Showing ${visible} of ${total} entries`
+                    : `${total} entries`;
+        }
+
+        function showToast(message, type = 'success') {
+            const iconMap = { success: 'bi-check-circle-fill', danger: 'bi-x-circle-fill', warning: 'bi-arrow-repeat' };
+            const bgMap   = { success: 'var(--success)', danger: 'var(--danger)', warning: 'var(--warning)' };
+            const colorMap = { success: '#fff', danger: '#fff', warning: '#111' };
+
+            const toast = document.createElement('div');
+            toast.className = 'lx-toast';
+            toast.style.cssText = `background:${bgMap[type]};color:${colorMap[type]};display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:11px;font-size:13px;font-weight:600;min-width:220px;box-shadow:0 8px 20px rgba(0,0,0,.4);animation:slideToast .3s ease;`;
+            toast.innerHTML = `<i class="bi ${iconMap[type]}" style="font-size:17px;flex-shrink:0"></i><span>${message}</span>`;
+
+            const container = document.getElementById('lx-toast-container');
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+    </script>
+}

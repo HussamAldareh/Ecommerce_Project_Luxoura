@@ -1,0 +1,176 @@
+@model IEnumerable<Ecommerce_Project.Models.ReviewItemViewModel>
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Comments Management";
+}
+
+<!-- METRIC STATS -->
+<div class="row g-4 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">
+                <i class="bi bi-chat-left-text-fill"></i>
+            </div>
+            <div>
+                <div class="stat-lbl">Total Comments</div>
+                <div class="stat-num">@Model.Count()</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+                <div class="stat-lbl">Approved</div>
+                <div class="stat-num">@Model.Count(c => c.IsApproved)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-red">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+                <div class="stat-lbl">Pending Review</div>
+                <div class="stat-num">@Model.Count(c => !c.IsApproved)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="lx-card">
+    <div class="lx-card-header">
+        <div class="lx-card-title">
+            <i class="bi bi-chat-square-text-fill text-gold"></i>
+            Comments Queue
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="lx-table" id="comments-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Product</th>
+                    <th>Comment Details</th>
+                    <th>Status</th>
+                    <th style="text-align:right; width: 140px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr id="comment-row-@item.CommentId"
+                        data-approved="@item.IsApproved.ToString().ToLower()"
+                        data-search="@item.CustomerName @item.ProductName @item.CommentText">
+                        <td>
+                            <div class="fw-semibold text-light">@item.CustomerName</div>
+                            <div style="font-size:11px; color:var(--muted);">@item.CustomerEmail</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-gold">@item.ProductName</div>
+                            <div style="font-size:11px; color:var(--muted);">
+                                <i class="bi bi-clock me-1"></i>@item.CreatedAt.ToString("MMM dd, yyyy")
+                            </div>
+                        </td>
+                        <td style="max-width: 400px; color: var(--text-light); line-height: 1.4; font-size:13px; font-style: italic;">
+                            "@item.CommentText"
+                        </td>
+                        <td>
+                            <span id="badge-@item.CommentId" class="lx-badge @(item.IsApproved ? "b-success" : "b-warning")">
+                                <i class="bi @(item.IsApproved ? "bi-check-circle-fill" : "bi-hourglass-split")"></i>
+                                @(item.IsApproved ? "Approved" : "Pending")
+                            </span>
+                        </td>
+                        <td style="text-align: right;">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <button type="button" class="btn-icon view" id="btn-toggle-@item.CommentId" onclick="toggleCommentApproval(@item.CommentId)" title="Toggle Visibility">
+                                    <i class="bi @(item.IsApproved ? "bi-shield-x" : "bi-shield-check")"></i>
+                                </button>
+                                <button type="button" class="btn-icon del" onclick="softDeleteComment(@item.CommentId, this)" title="Delete comment">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No comments registered in the queue.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function toggleCommentApproval(id) {
+            try {
+                const response = await fetch(`/Admin/ProductComments/ToggleApproval?id=${id}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    const badge = document.getElementById(`badge-${id}`);
+                    const button = document.getElementById(`btn-toggle-${id}`);
+
+                    if (data.approved) {
+                        badge.className = 'lx-badge b-success';
+                        badge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Approved';
+                        button.querySelector('i').className = 'bi bi-shield-x';
+                        notify('success', 'Review Approved', 'Customer comment is now visible.');
+                    } else {
+                        badge.className = 'lx-badge b-warning';
+                        badge.innerHTML = '<i class="bi bi-hourglass-split"></i> Pending';
+                        button.querySelector('i').className = 'bi bi-shield-check';
+                        notify('warning', 'Review Pending', 'Customer comment hidden.');
+                    }
+                }
+            } catch {
+                Swal.fire('Error', 'Something went wrong', 'error');
+            }
+        }
+
+        async function softDeleteComment(id, element) {
+            const result = await Swal.fire({
+                title: 'Delete Comment?',
+                text: "This comment will be permanently removed.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#004225',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Delete'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch(`/Admin/ProductComments/DeleteComment?id=${id}`, {
+                        method: 'POST'
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const row = element.closest('tr');
+                        row.style.transition = "all 0.4s ease";
+                        row.style.opacity = "0";
+                        row.style.transform = "scale(0.95)";
+                        setTimeout(() => row.remove(), 400);
+                        notify('success', 'System Cleared', 'Comment deleted successfully.');
+                    }
+                } catch {
+                    Swal.fire('Error', 'Delete failed', 'error');
+                }
+            }
+        }
+    </script>
+}

@@ -1,0 +1,211 @@
+@model Ecommerce_Project.Models.Product
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["PageTitle"] = "Edit Product";
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <h5>
+        <i class="bi bi-pencil-square me-2" style="color:var(--gold)"></i>
+        Modify Product
+    </h5>
+    <a asp-area="Admin" asp-action="Index" class="btn-lx-outline">
+        <i class="bi bi-arrow-left"></i> Back to Catalogue
+    </a>
+</div>
+
+<form asp-area="Admin" asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    @Html.AntiForgeryToken()
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="lx-card mb-4">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-info-circle"></i>
+                        General Information
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="mb-4">
+                        <label asp-for="Name" class="form-label fw-semibold">Product Name</label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Description" class="form-label fw-semibold">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Price" class="form-label fw-semibold">Price (JOD)</label>
+                            <input asp-for="Price" class="form-control" type="number" step="0.01" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="StockQuantity" class="form-label fw-semibold">Stock Quantity</label>
+                            <input asp-for="StockQuantity" class="form-control" type="number" />
+                            <span asp-validation-for="StockQuantity" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lx-card">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-images"></i>
+                        Current Gallery
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="d-flex flex-wrap gap-3">
+                        @if (Model.ProductImages != null && Model.ProductImages.Any())
+                        {
+                            foreach (var img in Model.ProductImages)
+                            {
+                                <div class="img-edit-wrap" id="img-container-@img.Id" style="position:relative; width: 120px; height: 120px;">
+                                    <img src="@img.ImageUrl" class="img-prev" style="width:100%; height:100%; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.05);" />
+                                    <button type="button" class="btn-del-mini" onclick="confirmDeleteImage(@img.Id)"
+                                            style="position:absolute; top:-5px; right:-5px; background:var(--danger); color:white; border:none; border-radius:50%; width:24px; height:24px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.5);">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted small italic">No images uploaded for this product yet.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="lx-card mb-4">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-tag"></i>
+                        Classification
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Update Category</label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryId"></select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lx-card mb-4">
+                <div class="lx-card-header">
+                    <div class="lx-card-title">
+                        <i class="bi bi-plus-circle"></i>
+                        Add New Media
+                    </div>
+                </div>
+                <div class="lx-card-body">
+                    <div class="upload-zone" onclick="document.getElementById('new-files').click()" style="border: 2px dashed rgba(255,255,255,0.1); padding: 25px; border-radius: 12px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.15); transition: 0.3s;">
+                        <i class="bi bi-cloud-arrow-up-fill" style="font-size: 32px; color: var(--gold);"></i>
+                        <p class="mb-1 mt-2 fw-semibold">Upload More Images</p>
+                        <input type="file" name="newImages" id="new-files" multiple class="d-none" onchange="previewImgs(event)" accept="image/*" />
+                    </div>
+                    <div id="img-preview" class="img-preview-grid d-flex flex-wrap gap-2 mt-3"></div>
+                </div>
+            </div>
+
+            <div class="lx-card">
+                <button type="submit" class="btn-lx-primary w-100 py-3 shadow">
+                    <i class="bi bi-cloud-check-fill me-1"></i> Update Product
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        function confirmDeleteImage(imgId) {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "This image will be permanently removed from the vault.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d4af37',
+                cancelButtonColor: '#004225',
+                confirmButtonText: 'Yes, delete it!',
+                background: '#081c15',
+                color: '#f8fafc'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/Admin/Products/DeleteImage?id=' + imgId, {
+                        method: 'POST',
+                        headers: {
+                            "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => {
+                        if (response.ok) {
+                            return response.json();
+                        }
+                        throw new Error('Network response was not ok');
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            if (typeof notify === "function") {
+                                notify('success', 'Deleted!', 'Image removed from vault.');
+                            } else {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'success',
+                                    title: 'Asset Deleted',
+                                    showConfirmButton: false,
+                                    timer: 3000,
+                                    background: '#004225',
+                                    color: '#fff'
+                                });
+                            }
+
+                            const element = document.getElementById('img-container-' + imgId);
+                            if (element) {
+                                element.style.transition = "all 0.4s ease";
+                                element.style.opacity = "0";
+                                element.style.transform = "scale(0.8)";
+                                setTimeout(() => element.remove(), 400);
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire('Error!', 'Could not delete the image.', 'error');
+                    });
+                }
+            });
+        }
+
+        let isDirty = false;
+
+        document.querySelectorAll('input, textarea, select').forEach(el => {
+            el.addEventListener('change', () => isDirty = true);
+        });
+
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', () => {
+                isDirty = false;
+            });
+        });
+
+        window.addEventListener('beforeunload', (e) => {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    </script>
+}
